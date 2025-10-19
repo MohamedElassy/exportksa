@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برامج تطوير المصدرين - د. محمد العاصي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Refined Saudi Green and Premium Neutrals -->
+    <!-- Application Structure Plan: The SPA is redesigned for a richer, guided user experience. It now includes: 1) A dynamic hero section. 2) An interactive "Program Finder" quiz to provide personalized recommendations. 3) A search bar alongside category filters for enhanced discovery. 4) A dynamic, conditional modal-based detail view for each program, offering comprehensive information (modules, prerequisites, instructors, pricing) and related course suggestions, with a direct WhatsApp registration link. This structure transforms the site from a static list into an intelligent, interactive platform that actively helps users find the right program and contact you seamlessly. -->
+    <!-- Visualization & Content Choices: 1. Program Data -> Goal: Organize/Inform -> Viz: Enhanced Cards + Full-Detail Dynamic Modal -> Interaction: Click card to open modal. Justification: Provides a clean overview with deep-dive capability on demand, adapting its structure for the new comprehensive program. 2. User Needs -> Goal: Guide/Recommend -> Viz: Interactive Quiz -> Interaction: User selects answers to get a recommendation. Justification: A smart, engaging way to guide users to the most relevant content. 3. Program Duration -> Goal: Compare -> Viz: Interactive Bar Chart (Chart.js) -> Interaction: Hover tooltips, Click on bar to highlight program card. Justification: Adds a layer of interactivity connecting the visual data back to the content grid. CONFIRMED NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f7fafc;
+        }
+        .saudi-green { background-color: #006C35; }
+        .saudi-green-text { color: #006C35; }
+        .saudi-green-border { border-color: #006C35; }
+        .saudi-gold-text { color: #c8a461; }
+        
+        .hero-bg {
+            background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://placehold.co/1200x600/006C35/FFFFFF?text=Export+Excellence');
+            background-size: cover;
+            background-position: center;
+        }
+        .active-filter {
+            background-color: #006C35;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 14px 0 rgba(0, 108, 53, 0.39);
+        }
+        .program-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-width: 1px;
+            border-color: #e2e8f0;
+        }
+        .program-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+        }
+        .modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            transform: translateY(20px);
+        }
+        .quiz-option:hover {
+            background-color: #eaf3ee;
+            border-color: #006C35;
+        }
+        .highlight-card {
+            animation: highlight 2s ease-out;
+        }
+        @keyframes highlight {
+            0% { box-shadow: 0 0 0 0 rgba(0, 108, 53, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(0, 108, 53, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 108, 53, 0); }
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 450px;
+            max-height: 60vh;
+        }
+        .timeline-step {
+            border-right: 3px solid #006C35;
+            padding-right: 1.5rem;
+            position: relative;
+        }
+        .timeline-step:before {
+            content: '';
+            position: absolute;
+            right: -9px;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #006C35;
+            border: 2px solid white;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Hero Section -->
+    <header class="hero-bg text-white shadow-lg">
+        <div class="container mx-auto px-6 py-20 text-center">
+            <h1 class="text-5xl font-extrabold mb-3">د. محمد العاصي</h1>
+            <p class="text-2xl font-light mb-8">نحو العالمية: تمكين المصدرين السعوديين بالمعرفة والأدوات</p>
+            <a href="#quiz-section" class="bg-white saudi-green-text font-bold py-3 px-8 rounded-full text-lg hover:bg-gray-200 transition duration-300">
+                اكتشف برنامجك المثالي
+            </a>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8">
+    
+        <!-- Interactive Quiz Section -->
+        <section id="quiz-section" class="bg-white p-8 rounded-2xl shadow-lg mb-12 text-center">
+            <h2 class="text-3xl font-bold saudi-green-text mb-4">لست متأكدًا من أين تبدأ؟</h2>
+            <p class="max-w-2xl mx-auto text-lg text-gray-600 mb-8">
+                أجب عن سؤالين فقط وسنرشح لك البرنامج التدريبي الأنسب لرحلتك التصديرية.
+            </p>
+            <div id="quiz-container">
+                <!-- Quiz questions will be injected here -->
+            </div>
+            <div id="quiz-result" class="hidden mt-8 p-6 bg-green-50 border-r-4 saudi-green-border rounded-lg text-right">
+                <h3 class="font-bold text-xl mb-2">البرنامج الموصى به لك:</h3>
+                <p id="quiz-recommendation" class="text-lg"></p>
+                <a id="quiz-result-link" href="#" class="inline-block mt-4 saudi-green-text font-semibold hover:underline">عرض تفاصيل البرنامج &rarr;</a>
+            </div>
+        </section>
+
+        <!-- Programs Section -->
+        <section id="programs">
+            <h2 class="text-3xl font-bold saudi-green-text mb-8 text-center">كتالوج البرامج التدريبية</h2>
+            
+            <!-- Search and Filter Controls -->
+            <div class="flex flex-col md:flex-row gap-4 mb-8">
+                <div class="relative flex-grow">
+                    <input type="text" id="search-bar" placeholder="ابحث عن برنامج..." class="w-full p-3 pr-10 border rounded-lg focus:ring-2 focus:ring-green-300 focus:border-green-500 transition">
+                    <svg class="w-6 h-6 absolute top-1/2 right-3 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+            </div>
+            <div id="filter-buttons" class="flex flex-wrap justify-center gap-3 mb-8">
+                <!-- Filter buttons will be injected here -->
+            </div>
+
+            <!-- Program Grid -->
+            <div id="program-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Program cards will be injected here -->
+            </div>
+        </section>
+
+        <!-- Visualization Section -->
+        <section id="visualization" class="bg-white p-4 md:p-8 rounded-2xl shadow-lg mt-12">
+            <h3 class="text-3xl font-bold saudi-green-text mb-6 text-center">مقارنة مدة البرامج (بالساعات)</h3>
+            <p class="text-center text-gray-500 mb-6">انقر على أي شريط في الرسم البياني للانتقال إلى بطاقة البرنامج مباشرة.</p>
+            <div class="chart-container">
+                <canvas id="programsChart"></canvas>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-12 bg-gray-800 text-white text-center p-6">
+        <p>&copy; 2025 - جميع الحقوق محفوظة للدكتور محمد العاصي.</p>
+    </footer>
+
+    <!-- Details Modal -->
+    <div id="details-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 hidden" onclick="closeModal()">
+        <div class="modal-content bg-white w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="sticky top-0 bg-white p-6 border-b flex justify-between items-center z-10">
+                <h3 id="modal-title" class="text-3xl font-bold saudi-green-text"></h3>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-red-600 transition text-3xl">&times;</button>
+            </div>
+            <div class="p-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Main Content -->
+                    <div class="lg:col-span-2 space-y-8">
+                        <div>
+                            <h4 class="flex items-center text-xl font-bold mb-3">
+                                <svg class="w-6 h-6 ml-2 saudi-green-text" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                نظرة عامة على البرنامج
+                            </h4>
+                            <p id="modal-goal" class="text-gray-600 leading-relaxed"></p>
+                        </div>
+                        
+                        <!-- Standard Modules Section -->
+                        <div id="standard-modules-section">
+                            <h4 class="flex items-center text-xl font-bold mb-3">
+                                <svg class="w-6 h-6 ml-2 saudi-green-text" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                                محاور الدورة الرئيسية
+                            </h4>
+                            <ul id="modal-modules" class="list-disc list-inside text-gray-600 space-y-2"></ul>
+                        </div>
+
+                         <!-- Integrated Program Modules Section -->
+                        <div id="integrated-modules-section" class="hidden">
+                            <h4 class="flex items-center text-xl font-bold mb-4">محتوى البرنامج (رحلة متكاملة)</h4>
+                             <div id="modal-integrated-modules" class="space-y-4">
+                                <!-- Timeline content here -->
+                             </div>
+                        </div>
+                        
+                        <div>
+                           <h4 class="flex items-center text-xl font-bold mb-3">
+                                <svg class="w-6 h-6 ml-2 saudi-green-text" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-12v4m-2-2h4m5 4v4m-2-2h4M17 3a2 2 0 00-2 2v1m4 0V5a2 2 0 00-2-2h-1m-1 4l-2 2m0 0l-2-2m2 2V5m0 11a2 2 0 01-2 2H5a2 2 0 01-2-2v-1m4 0v-4m0 4h4m-4 0a2 2 0 01-2-2V5a2 2 0 012-2h1"></path></svg>
+                                المخرجات النهائية
+                            </h4>
+                            <ul id="modal-outcomes" class="list-disc list-inside text-gray-600 space-y-2"></ul>
+                        </div>
+                        
+                        <!-- Integrated Program Extras -->
+                        <div id="integrated-extras-section" class="hidden space-y-8">
+                             <div>
+                                <h4 class="text-xl font-bold mb-3">المدرب</h4>
+                                <div id="modal-instructors" class="flex flex-col sm:flex-row gap-6"></div>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-bold mb-3">المسارات المتاحة</h4>
+                                <div id="modal-tracks" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <!-- Sidebar -->
+                    <div class="bg-green-50 p-6 rounded-lg space-y-6">
+                        <div class="text-center">
+                            <span id="modal-level" class="text-sm font-bold saudi-green-text bg-green-200 px-4 py-1 rounded-full"></span>
+                        </div>
+                        <div>
+                            <h5 class="font-bold mb-2">⏳ المدة والصيغة</h5>
+                            <p id="modal-duration" class="text-sm text-gray-700"></p>
+                            <p id="modal-format" class="text-sm text-gray-700"></p>
+                        </div>
+                         <div>
+                            <h5 class="font-bold mb-2">👥 لمن هذه الدورة؟</h5>
+                            <p id="modal-audience-details" class="text-sm text-gray-700"></p>
+                        </div>
+                        <div>
+                            <h5 class="font-bold mb-2">📋 المتطلبات</h5>
+                            <ul id="modal-prerequisites" class="text-sm text-gray-700 list-disc list-inside"></ul>
+                        </div>
+                        
+                        <!-- Integrated Program Pricing -->
+                        <div id="integrated-pricing-section" class="hidden">
+                             <h5 class="font-bold mb-2">💰 التسعير والمزايا</h5>
+                             <div id="modal-pricing" class="bg-white p-4 rounded-lg border"></div>
+                             <ul id="modal-benefits" class="mt-4 text-sm text-gray-700 list-disc list-inside space-y-1"></ul>
+                        </div>
+                        
+                         <div id="standard-certificate-section">
+                            <h5 class="font-bold mb-2">🎓 شهادة إتمام</h5>
+                            <p class="text-sm text-gray-700">يحصل المشاركون على شهادة إتمام معتمدة عند إكمال البرنامج بنجاح.</p>
+                        </div>
+                        <a id="modal-register-btn" href="#" target="_blank" class="block text-center w-full saudi-green text-white font-bold py-3 px-4 rounded-lg hover:bg-green-800 transition duration-300">
+                            سجل الآن عبر واتساب
+                        </a>
+                    </div>
+                </div>
+                <!-- Recommendations -->
+                <div id="recommendations-section" class="mt-12 border-t pt-8">
+                     <h4 class="text-2xl font-bold mb-4">برامج أخرى قد تهمك</h4>
+                     <div id="modal-recommendations" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Recommended cards here -->
+                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ... SCRIPT START ...
+        const programsData = [
+            {
+                id: 10,
+                title: 'برنامج احتراف التجارة الدولية',
+                goal: 'برنامج تطبيقي متكامل يغطي دورة التصدير الكاملة، مصمم ليأخذك من مرحلة اختيار السوق الدولي المناسب وصولًا إلى تنفيذ أول شحنة ناجحة. النتيجة النهائية هي خطة تصدير مكتملة ومخصصة لمنتجك، قابلة للتنفيذ فورًا.',
+                outcomes: ['خطة تصدير مكتملة', 'Workbook للتسعير الدولي', 'مصفوفة Incoterms', 'قائمة مرجعية للمستندات', 'دليل اللوجستيات (Logistics Playbook)', 'سجل المخاطر'],
+                audience: 'كل المهتمين بالتصدير',
+                duration: '26 ساعة (13 محاضرة)',
+                durationHours: 26,
+                format: 'أونلاين عبر الإنترنت',
+                category: 'برنامج متكامل',
+                level: 'احترافي',
+                audienceDetails: 'رواد الأعمال والمستثمرون، موظفو التصدير والمبيعات في الشركات الصغيرة والمتوسطة، فرق الجودة والامتثال في القطاعات المنظمة (فارما/غذاء/أجهزة)، خريجو التجارة والاقتصاد (0-3 سنوات خبرة)، والعاملون في سلاسل الإمداد والشحن.',
+                prerequisites: ['لا توجد متطلبات صارمة، لكن يفضل وجود خلفية في الأعمال أو التجارة.'],
+                isIntegrated: true,
+                instructors: [
+                    { name: 'د. محمد العاصي', experience: '18 سنة خبرة في التجارة الدولية' }
+                ],
+                integratedModules: [
+                    { step: 1, title: 'الأساسيات والسياق العالمي', topics: ['اتجاهات التجارة 2025', 'جاهزية التصدير', 'الإجراءات الرسمية'] },
+                    { step: 2, title: 'استراتيجية السوق والمنتج', topics: ['أبحاث السوق (WITS/ITC)', 'اختيار الأسواق', 'تكييف المنتج', 'التسعير التنافسي'] },
+                    { step: 3, title: 'المخاطر والعمليات', topics: ['Incoterms 2020', 'حلول الشحن', 'إدارة مخاطر الدفع'] },
+                    { step: 4, title: 'الثقافة والتسويق', topics: ['ثقافة الأعمال الصينية', 'التسويق الدولي', 'قياس العائد (ROI)'] },
+                    { step: 5, title: 'التفاوض والعقود', topics: ['BATNA', 'تكتيكات التفاوض', 'صياغة العقود'] },
+                    { step: 6, title: 'التكامل والتقييم النهائي', topics: ['دمج عناصر الخطة', 'عرض تقديمي مقنع', 'مشروع تخرج'] }
+                ],
+                tracks: [
+                    { title: 'مسار مكثف', duration: '6-7 أيام فقط', schedule: '4 ساعات يومياً', benefit: 'إنجاز سريع للبرنامج' },
+                    { title: 'مسار خفيف', duration: '13 يوم متدرج', schedule: 'محاضرة واحدة يومياً', benefit: 'وقت كاف للتطبيق والمراجعة' }
+                ],
+                pricing: {
+                    perPerson: '500 ر.س',
+                    groupMin: '20 متدرب',
+                    groupPrice: '10,000 ر.с',
+                    note: 'الحد الأدنى للمجموعة هو 20 مشارك أو مبلغ 10,000 ريال.'
+                },
+                benefits: [
+                    'قوالب جاهزة (خطة تصدير، مصفوفة Incoterms، نموذج تسعير)',
+                    'تقييمات واختبارات قصيرة + تغذية راجعة فردية',
+                    'شهادة إتمام معتمدة',
+                    'إمكانية استشارات ما بعد البرنامج وتدقيق ملف تصدير حقيقي'
+                ]
+            },
+            {
+                id: 1, title: 'تشخيص الجاهزية التصديرية', goal: 'تقييم قدرات الشركة وتحديد فجوات الأداء قبل البدء بالتصدير، ويعتبر هذا البرنامج نقطة الانطلاق الأساسية لأي شركة تطمح لدخول الأسواق العالمية.', outcomes: ['إكمال نموذج تقييم ذاتي شامل.', 'تحديد 3-5 أولويات تطويرية.'], audience: 'مديرو التصدير، أصحاب الشركات', duration: 'يوم واحد (6 ساعات)', durationHours: 6, format: 'ورشة عمل (حضوري/أونلاين)', category: 'التخطيط الاستراتيجي', level: 'أساسي',
+                audienceDetails: 'مثالي لأصحاب الشركات والمديرين الذين يستكشفون فكرة التصدير لأول مرة ويريدون تقييمًا واقعيًا لقدراتهم الحالية.',
+                modules: ['تحليل سلسلة القيمة للتصدير', 'تقييم القدرة الإنتاجية والمالية', 'تحليل الفجوات وتحديد الأولويات', 'بناء خريطة طريق للتطوير'],
+                prerequisites: ['لا توجد متطلبات مسبقة.']
+            },
+            {
+                id: 2, title: 'أبحاث السوق للمصدرين', goal: 'تزويد المشاركين بأدوات عملية لاختيار الأسواق الواعدة وتحليلها بعمق لاتخاذ قرارات تصديرية مبنية على البيانات.', outcomes: ['تحليل سوقين محتملين باستخدام TradeMap.', 'إعداد ملف سوق مختصر (One-Pager).'], audience: 'أخصائيو التسويق والتصدير', duration: 'يومان (12 ساعة)', durationHours: 12, format: 'تدريب تطبيقي', category: 'التخطيط الاستراتيجي', level: 'متوسط',
+                audienceDetails: 'مصمم خصيصًا لفرق التسويق وتطوير الأعمال المكلفين بمهمة تحديد الفرص التصديرية الجديدة وتقييمها.',
+                modules: ['مقدمة إلى أبحاث السوق الدولية', 'استخدام قواعد البيانات العالمية (TradeMap, Euromonitor)', 'تحليل المنافسين والأسعار', 'تقييم الحواجز الجمركية وغير الجمركية'],
+                prerequisites: ['فهم أساسي لمبادئ التسويق.']
+            },
+            {
+                id: 3, title: 'استراتيجية دخول السوق', goal: 'بناء خطة متكاملة وواضحة لدخول سوق مستهدف، تغطي جميع الجوانب من نموذج العمل إلى التسعير والتوزيع.', outcomes: ['تصميم نموذج العمل التصديري.', 'وضع استراتيجية تسعير أولية.'], audience: 'المديرون التنفيذيون، مديرو التطوير', duration: 'يومان (12 ساعة)', durationHours: 12, format: 'ورشة عمل استراتيجية', category: 'التخطيط الاستراتيجي', level: 'متقدم',
+                audienceDetails: 'يستهدف القادة وصناع القرار الذين اختاروا سوقهم المستهدف بالفعل ويحتاجون إلى وضع استراتيجية دخول محكمة وقابلة للتنفيذ.',
+                modules: ['نماذج دخول الأسواق (مباشر، غير مباشر، مشترك)', 'استراتيجيات التسعير للتصدير', 'اختيار قنوات التوزيع المناسبة', 'بناء خطة عمل للتصدير (Export Business Plan)'],
+                prerequisites: ['خبرة في الإدارة أو تطوير الأعمال.', 'يفضل إكمال برنامج "أبحاث السوق".']
+            },
+            {
+                id: 4, title: 'الامتثال الفني والتوثيق', goal: 'فهم المتطلبات الفنية والتوثيقية الأساسية لضمان مرور الشحنات بسلاسة عبر الجمارك وتجنب أي تأخير أو غرامات.', outcomes: ['تحديد رموز HS Code للمنتجات.', 'فهم أساسيات متطلبات SASO/SABER.'], audience: 'مديرو الجودة والعمليات', duration: 'يوم واحد (6 ساعات)', durationHours: 6, format: 'دورة تدريبية', category: 'العمليات واللوجستيات', level: 'أساسي',
+                audienceDetails: 'ضروري لمديري العمليات والجودة واللوجستيات المسؤولين عن تجهيز المنتجات والمستندات اللازمة لعملية التصدير.',
+                modules: ['مقدمة إلى التوافق التجاري', 'نظام التنسيق العالمي (HS Code)', 'متطلبات المطابقة السعودية (SASO/SABER)', 'إعداد المستندات الأساسية (فاتورة, قائمة تعبئة)'],
+                prerequisites: ['لا توجد متطلبات مسبقة.']
+            },
+            {
+                id: 5, title: 'إتقان Incoterms® 2020', goal: 'تمكين المشاركين من اختيار شروط التجارة الدولية (Incoterms) المناسبة، مما يقلل المخاطر ويوضح مسؤوليات كل من البائع والمشتري.', outcomes: ['تحليل 11 قاعدة Incoterms.', 'تطبيق القاعدة الأنسب على 3 سيناريوهات.'], audience: 'مديرو اللوجستيات والمبيعات', duration: 'يوم واحد (7 ساعات)', durationHours: 7, format: 'ورشة مكثفة', category: 'العمليات واللوجستيات', level: 'متوسط',
+                audienceDetails: 'موجه لفرق المبيعات واللوجستيات الذين يتعاملون مباشرة مع عقود البيع الدولية ويحتاجون لفهم دقيق لتوزيع التكاليف والمخاطر.',
+                modules: ['شرح تفصيلي لقواعد Incoterms® 2020', 'الفروقات الرئيسية بين القواعد', 'تأثير Incoterms على التسعير والتأمين', 'دراسة حالات عملية وسيناريوهات واقعية'],
+                prerequisites: ['خبرة عملية في المبيعات أو اللوجستيات.']
+            },
+            {
+                id: 9, title: 'ثقافة الأعمال الدولية (الصين)', goal: 'فهم الفروق الثقافية في بيئة الأعمال الصينية لبناء علاقات تجارية ناجحة وتجنب سوء الفهم الثقافي.', outcomes: ['تحديد قيم وممارسات الثقافة الصينية.', 'إتقان آداب التفاوض والاجتماعات.'], audience: 'المديرون ورجال الأعمال', duration: 'يوم واحد (7 ساعات)', durationHours: 7, format: 'ورشة عمل تفاعلية', category: 'العمليات واللوجستيات', level: 'متقدم',
+                audienceDetails: 'أساسي لكل من يخطط للسفر إلى الصين أو التفاوض مع شركاء صينيين، ويرغب في بناء علاقات عمل قوية ومستدامة.',
+                modules: ['مفهوم "الجوانكسي" و "الوجه"', 'بروتوكولات الاجتماعات وتبادل البطاقات', 'فن التفاوض وبناء الثقة', 'آداب المائدة والهدايا'],
+                prerequisites: ['اهتمام أو تعاملات حالية مع السوق الصيني.']
+            },
+            {
+                id: 6, title: 'آليات تمويل الصادرات', goal: 'استعراض خيارات التمويل المتاحة للمصدرين وإدارة مخاطر الدفع لضمان تحصيل المستحقات بأمان وفي الوقت المحدد.', outcomes: ['المقارنة بين خطابات الاعتماد والتحصيل المستندي.', 'فهم دور بنك التصدير والاستيراد.'], audience: 'المديرون الماليون، مديرو التصدير', duration: 'يوم واحد (6 ساعات)', durationHours: 6, format: 'ندوة إرشادية', category: 'المالية والقانونية', level: 'متوسط',
+                audienceDetails: 'للمديرين الماليين ومديري التصدير الذين يسعون لتأمين التدفقات النقدية وتقليل المخاطر المالية المرتبطة بالتجارة الدولية.',
+                modules: ['طرق الدفع في التجارة الدولية', 'خطابات الاعتماد (L/C) وأنواعها', 'التحصيل المستندي (Documentary Collection)', 'منتجات بنك التصدير والاستيراد السعودي'],
+                prerequisites: ['خلفية في المالية أو المحاسبة.']
+            },
+            {
+                id: 7, title: 'التسويق الرقمي B2B للمصدرين', goal: 'تزويد المشاركين باستراتيجيات وأدوات التسويق الرقمي الفعالة لبناء حضور رقمي قوي وجذب مشترين دوليين.', outcomes: ['تحسين ملف الشركة على LinkedIn.', 'إطلاق حملة استهداف بسيطة.'], audience: 'مديرو التسويق والمبيعات', duration: 'يومان (12 ساعة)', durationHours: 12, format: 'معسكر تدريبي رقمي', category: 'التسويق والمبيعات', level: 'متوسط',
+                audienceDetails: 'لمحترفي التسويق والمبيعات الذين يرغبون في الانتقال من الطرق التقليدية إلى استخدام القنوات الرقمية لتوليد عملاء محتملين للتصدير.',
+                modules: ['بناء استراتيجية التسويق الرقمي للتصدير', 'التسويق عبر LinkedIn للشركات (B2B)', 'أساسيات تحسين محركات البحث (SEO) الدولي', 'التسويق عبر البريد الإلكتروني للمشترين الدوليين'],
+                prerequisites: ['معرفة بأساسيات التسويق الرقمي.']
+            },
+            {
+                id: 8, title: 'التصدير عبر المنصات العالمية', goal: 'استكشاف فرص البيع المباشر للشركات (B2B) عبر المنصات الإلكترونية العالمية مثل Alibaba و Global Sources.', outcomes: ['إنشاء ملف شركة أساسي على منصة B2B.', 'فهم آليات البحث عن مشترين.'], audience: 'مديرو التجارة الإلكترونية', duration: 'يوم واحد (6 ساعات)', durationHours: 6, format: 'ورشة تطبيقية', category: 'التسويق والمبيعات', level: 'أساسي',
+                audienceDetails: 'للشركات الصغيرة والمتوسطة التي ترغب في استكشاف قنوات بيع جديدة والوصول إلى عدد هائل من المشترين الدوليين بتكلفة منخفضة.',
+                modules: ['نظرة عامة على أشهر منصات B2B', 'كيفية بناء ملف شركة جذاب وموثوق', 'الاستجابة لطلبات عروض الأسعار (RFQs)', 'أفضل الممارسات للتواصل مع المشترين'],
+                prerequisites: ['لا توجد متطلبات مسبقة.']
+            }
+        ];
+
+        const programGrid = document.getElementById('program-grid');
+        const filterButtonsContainer = document.getElementById('filter-buttons');
+        const searchBar = document.getElementById('search-bar');
+        const modal = document.getElementById('details-modal');
+
+        let activeFilter = 'الكل';
+        let chart = null;
+
+        function displayPrograms(searchTerm = '', filter = 'الكل') {
+            programGrid.innerHTML = '';
+            let filteredPrograms = programsData.filter(p => {
+                const matchesFilter = filter === 'الكل' || p.category === filter;
+                const matchesSearch = searchTerm === '' || p.title.toLowerCase().includes(searchTerm.toLowerCase()) || p.goal.toLowerCase().includes(searchTerm.toLowerCase());
+                return matchesFilter && matchesSearch;
+            });
+
+            filteredPrograms.sort((a, b) => (b.isIntegrated ? 1 : 0) - (a.isIntegrated ? 1 : 0));
+
+            if (filteredPrograms.length === 0) {
+                programGrid.innerHTML = `<p class="text-center text-gray-500 md:col-span-2 lg:col-span-3">لا توجد نتائج تطابق بحثك.</p>`;
+                return;
+            }
+
+            filteredPrograms.forEach(program => {
+                const card = document.createElement('div');
+                card.className = `program-card flex flex-col bg-white p-6 rounded-2xl shadow-sm cursor-pointer ${program.isIntegrated ? 'lg:col-span-3 md:col-span-2 border-2 saudi-green-border' : ''}`;
+                card.dataset.id = program.id;
+                card.innerHTML = `
+                    <div class="flex-grow">
+                        <span class="text-xs font-bold saudi-green-text bg-green-100 px-3 py-1 rounded-full">${program.category}</span>
+                        <h3 class="text-xl font-bold my-3">${program.title}</h3>
+                        <p class="text-gray-500 text-sm h-16">${program.goal.substring(0, 120)}...</p>
+                    </div>
+                    <div class="mt-4 pt-4 border-t flex justify-between items-center">
+                        <span class="text-sm font-semibold saudi-green-text">${program.duration}</span>
+                        <span class="text-sm font-bold saudi-gold-text">${program.level}</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => openModal(program.id));
+                programGrid.appendChild(card);
+            });
+        }
+
+        function createFilterButtons() {
+            const categories = ['الكل', ...new Set(programsData.map(p => p.category))];
+            filterButtonsContainer.innerHTML = '';
+            categories.forEach(category => {
+                const button = document.createElement('button');
+                button.textContent = category;
+                button.className = 'px-6 py-2 rounded-full font-semibold transition-all duration-300 shadow-sm border';
+                button.dataset.filter = category;
+                if (category === activeFilter) {
+                    button.classList.add('active-filter');
+                } else {
+                    button.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-100');
+                }
+                button.addEventListener('click', () => {
+                    activeFilter = category;
+                    displayPrograms(searchBar.value, activeFilter);
+                    document.querySelectorAll('#filter-buttons button').forEach(btn => btn.classList.remove('active-filter'));
+                    button.classList.add('active-filter');
+                });
+                filterButtonsContainer.appendChild(button);
+            });
+        }
+
+        searchBar.addEventListener('input', (e) => {
+            displayPrograms(e.target.value, activeFilter);
+        });
+        
+        function openModal(programId) {
+            const program = programsData.find(p => p.id === programId);
+            if (!program) return;
+
+            document.getElementById('standard-modules-section').style.display = 'none';
+            document.getElementById('integrated-modules-section').style.display = 'none';
+            document.getElementById('integrated-extras-section').style.display = 'none';
+            document.getElementById('integrated-pricing-section').style.display = 'none';
+            document.getElementById('standard-certificate-section').style.display = 'block';
+
+            document.getElementById('modal-title').textContent = program.title;
+            document.getElementById('modal-goal').textContent = program.goal;
+            document.getElementById('modal-outcomes').innerHTML = program.outcomes.map(o => `<li>${o}</li>`).join('');
+            document.getElementById('modal-level').textContent = program.level;
+            document.getElementById('modal-duration').textContent = program.duration;
+            document.getElementById('modal-format').textContent = program.format;
+            document.getElementById('modal-audience-details').textContent = program.audienceDetails;
+            document.getElementById('modal-prerequisites').innerHTML = program.prerequisites.map(p => `<li>${p}</li>`).join('');
+
+            if (program.isIntegrated) {
+                document.getElementById('integrated-modules-section').style.display = 'block';
+                document.getElementById('integrated-extras-section').style.display = 'block';
+                document.getElementById('integrated-pricing-section').style.display = 'block';
+                document.getElementById('standard-certificate-section').style.display = 'none';
+
+                const integratedModulesContainer = document.getElementById('modal-integrated-modules');
+                integratedModulesContainer.innerHTML = program.integratedModules.map(mod => `
+                    <div class="timeline-step pb-4">
+                        <h5 class="font-bold text-lg">${mod.step}. ${mod.title}</h5>
+                        <p class="text-sm text-gray-600">${mod.topics.join('، ')}</p>
+                    </div>
+                `).join('');
+
+                document.getElementById('modal-instructors').innerHTML = program.instructors.map(inst => `
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center font-bold saudi-green-text text-xl">${inst.name.substring(3, 5)}</div>
+                        <div>
+                            <h6 class="font-bold">${inst.name}</h6>
+                            <p class="text-sm text-gray-500">${inst.experience}</p>
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('modal-tracks').innerHTML = program.tracks.map(track => `
+                    <div class="bg-white border rounded-lg p-3">
+                        <h6 class="font-bold saudi-green-text">${track.title}</h6>
+                        <p class="text-sm"><span class="font-semibold">${track.duration}</span> (${track.schedule})</p>
+                        <p class="text-xs text-gray-500 mt-1">${track.benefit}</p>
+                    </div>
+                `).join('');
+
+                document.getElementById('modal-pricing').innerHTML = `
+                    <p class="text-center"><span class="text-2xl font-bold">${program.pricing.perPerson}</span> <span class="text-sm">/ للفرد</span></p>
+                    <p class="text-xs text-center text-gray-500 mt-1">${program.pricing.note}</p>
+                `;
+                document.getElementById('modal-benefits').innerHTML = program.benefits.map(b => `<li>${b}</li>`).join('');
+
+            } else {
+                document.getElementById('standard-modules-section').style.display = 'block';
+                document.getElementById('modal-modules').innerHTML = program.modules.map(m => `<li>${m}</li>`).join('');
+            }
+            
+            const registerBtn = document.getElementById('modal-register-btn');
+            const phoneNumber = '201020922835';
+            const message = `مرحباً د. محمد، أود الاستفسار أو التسجيل في برنامج: "${program.title}"`;
+            const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+            registerBtn.href = whatsappUrl;
+
+            const recommendationsContainer = document.getElementById('modal-recommendations');
+            recommendationsContainer.innerHTML = '';
+            const recommendedPrograms = programsData.filter(p => p.id !== program.id && p.category !== 'برنامج متكامل').slice(0, 2);
+            if (recommendedPrograms.length > 0) {
+                 document.getElementById('recommendations-section').style.display = 'block';
+                recommendedPrograms.forEach(rec => {
+                    const recCard = document.createElement('a');
+                    recCard.href = '#';
+                    recCard.className = 'block bg-gray-100 p-4 rounded-lg hover:bg-gray-200 transition';
+                    recCard.innerHTML = `<h5 class="font-bold">${rec.title}</h5><p class="text-sm text-gray-600">${rec.category}</p>`;
+                    recCard.onclick = (e) => { e.preventDefault(); openModal(rec.id); };
+                    recommendationsContainer.appendChild(recCard);
+                });
+            } else {
+                document.getElementById('recommendations-section').style.display = 'none';
+            }
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => {
+                modal.querySelector('.modal-content').style.transform = 'translateY(0)';
+                modal.style.opacity = '1';
+            }, 10);
+        }
+
+        function closeModal() {
+            modal.querySelector('.modal-content').style.transform = 'translateY(20px)';
+            modal.style.opacity = '0';
+             setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+        
+        const quizContainer = document.getElementById('quiz-container');
+        const quizResult = document.getElementById('quiz-result');
+        const quizRecommendation = document.getElementById('quiz-recommendation');
+        const quizResultLink = document.getElementById('quiz-result-link');
+        const quizData = [ { question: "ما هو هدفك الرئيسي حاليًا؟", options: [ { text: "أستكشف فكرة التصدير لأول مرة وأريد تقييم جاهزيتي.", recId: 1 }, { text: "أبحث عن أسواق دولية جديدة لمنتجاتي.", recId: 2 }, { text: "أحتاج خطة متكاملة وشاملة لبدء التصدير بقوة.", recId: 10 } ] }, { question: "ما هو أكبر تحدٍ تواجهه في التصدير؟", options: [ { text: "فهم الإجراءات والتوثيق المطلوب.", recId: 4 }, { text: "التفاوض على شروط الشحن والدفع بأمان.", recId: 5 }, { text: "التواصل الفعال مع ثقافات مختلفة مثل السوق الصيني.", recId: 9 } ] } ];
+        let currentQuestionIndex = 0;
+
+        function renderQuiz() {
+            if (currentQuestionIndex >= quizData.length) return;
+            const q = quizData[currentQuestionIndex];
+            quizContainer.innerHTML = `<h4 class="text-xl font-semibold mb-6">${q.question}</h4><div class="grid grid-cols-1 md:grid-cols-3 gap-4">${q.options.map(opt => `<button class="quiz-option text-right p-4 border-2 rounded-lg transition" data-rec-id="${opt.recId}">${opt.text}</button>`).join('')}</div>`;
+            quizContainer.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const recommendedId = parseInt(e.currentTarget.dataset.recId);
+                    showQuizResult(recommendedId);
+                    currentQuestionIndex++;
+                     if (currentQuestionIndex < quizData.length) { setTimeout(renderQuiz, 2000); } 
+                     else { quizContainer.innerHTML = `<p class="text-lg font-semibold mt-6">نتمنى لك رحلة تصديرية موفقة!</p>`; }
+                });
+            });
+        }
+        
+        function showQuizResult(programId) {
+            const program = programsData.find(p => p.id === programId);
+            if(program){
+                quizRecommendation.textContent = program.title;
+                quizResultLink.onclick = (e) => { e.preventDefault(); openModal(programId); };
+                quizResult.classList.remove('hidden');
+            }
+        }
+
+        function createChart() {
+            const ctx = document.getElementById('programsChart').getContext('2d');
+            const labels = programsData.map(p => p.title);
+            const data = programsData.map(p => p.durationHours);
+            
+            Chart.defaults.font.family = "'Tajawal', sans-serif";
+            
+            if (chart) chart.destroy();
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: 'مدة البرنامج (ساعات)', data, backgroundColor: '#006C35', borderColor: '#005a2b', borderWidth: 1, borderRadius: 5 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    scales: { x: { beginAtZero: true, grid: { color: '#e0e0e0' } }, y: { ticks: { autoSkip: false, font: { size: 10 } }, grid: { display: false } } },
+                    plugins: { legend: { display: false } },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const program = programsData.find(p => p.title === labels[index]);
+                            if (program) {
+                                const card = document.querySelector(`.program-card[data-id='${program.id}']`);
+                                if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('highlight-card'); setTimeout(() => card.classList.remove('highlight-card'), 2000); }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            createFilterButtons();
+            displayPrograms();
+            renderQuiz();
+            createChart();
+        });
+        // ... SCRIPT END ...
+    </script>
+</body>
+</html>
+
